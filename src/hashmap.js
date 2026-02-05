@@ -19,10 +19,11 @@ export class hashmap {
 
   adjust() {
     if (this.#length > this.#capacity * this.#factor) {
-      const n = this.#capacity;
+      const data = this.entries();
+      this.clear(false);
       this.#capacity *= 2;
-      for (let i = n; i < this.#capacity; i++) {
-        this.#map[i] = new linkedlist();
+      for (let i = 0; i < data.length; i++) {
+        this.set(data[i].key, data[i].value, false);
       }
     }
   }
@@ -30,18 +31,23 @@ export class hashmap {
   hash(key) {
     let k = key + "";
     let value = 0;
+    let primenumber = 17;
     for (let i = 0; i < k.length; i++) {
-      value += (value + k.charCodeAt(i)) % this.#capacity;
+      value = ((value + k.charCodeAt(i)) * primenumber) % this.#capacity;
     }
     return value;
   }
 
-  set(key, value) {
+  set(key, value, adjust) {
+    if(adjust){
+      this.adjust();
+    }
     let k = key + "";
     let bucket = this.#map[this.hash(k)];
     let res = bucket.containsKey(k);
     if (res.result) {
       bucket.remove(res.index);
+      this.length--;
     }
     bucket.append(new node({ key: k, value }));
     this.#length++;
@@ -62,13 +68,13 @@ export class hashmap {
     let k = key + "";
     let bucket;
     let res;
-    for (let i = 0; i < this.#capacity; i++) {
-      bucket = this.#map[i];
-      res = bucket.containsKey(k);
-      if (res) {
-        return { result: res.result, listindex: res.index, mapindex: i };
-      }
+    let i = this.hash(k);
+    bucket = this.#map[i];
+    res = bucket.containsKey(k);
+    if (res) {
+      return { result: res.result, listindex: res.index, mapindex: i};
     }
+
     return { result: res.result, listindex: undefined, mapindex: undefined };
   }
 
@@ -77,14 +83,18 @@ export class hashmap {
     let has = this.has(k);
     if (has.result) {
       this.#map[has.mapindex].remove(has.listindex);
+      this.#length -= 1;
       return true;
     }
     return false;
   }
-  clear() {
+
+  clear(capacityreset) {
     this.#map = [];
     this.#length = 0;
-    this.#capacity = 16;
+    if (capacityreset) {
+      this.#capacity = 16;
+    }
     for (let i = 0; i < this.#capacity; i++) {
       this.#map[i] = new linkedlist();
     }
